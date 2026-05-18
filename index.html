@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pretext — 纯 TS 文本测量引擎 Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0a0a0b;
+    color: #e4e4e7;
+    min-height: 100vh;
+    padding: 80px 40px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: #71717a; font-size: 1rem; margin-bottom: 60px; }
+  .badge-row { display: flex; gap: 12px; margin-bottom: 48px; flex-wrap: wrap; }
+  .badge {
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background: #18181b;
+    color: #a1a1aa;
+    border: 1px solid #27272a;
+  }
+  .badge.star { color: #fbbf24; border-color: #422006; background: #1c1000; }
+  .card {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+  .card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #d4d4d8;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card h3 .icon { font-size: 1.3rem; }
+  .input-group { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .input-group input, .input-group textarea {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    color: #e4e4e7;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .input-group input:focus, .input-group textarea:focus { border-color: #818cf8; }
+  .input-group textarea { width: 100%; min-height: 80px; resize: vertical; }
+  .input-group input[type="number"] { width: 100px; }
+  .input-group label { font-size: 0.8rem; color: #a1a1aa; display: flex; flex-direction: column; gap: 6px; }
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+  .metric {
+    background: #27272a;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .metric .value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .metric .label { font-size: 0.75rem; color: #a1a1aa; margin-top: 4px; }
+  .compare-box { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .compare-box .box {
+    background: #27272a;
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid #3f3f46;
+  }
+  .compare-box .box h4 { font-size: 0.85rem; color: #a1a1aa; margin-bottom: 10px; }
+  .compare-box .box .content {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #d4d4d8;
+    padding: 12px;
+    border-radius: 6px;
+    background: #18181b;
+  }
+  .compare-box .box.dom .content { border: 1px dashed #3f3f46; }
+  .compare-box .box.canvas .content { 
+    border: 1px solid #6366f1;
+    background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(167,139,250,0.05));
+  }
+  .perf { color: #4ade80; font-size: 0.9rem; margin-top: 8px; }
+  .rtl-demo { direction: rtl; text-align: right; font-family: 'Noto Naskh Arabic', serif; }
+  .timing { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8rem; color: #4ade80; }
+  button {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: opacity .2s;
+  }
+  button:hover { opacity: 0.9; }
+  .footer {
+    margin-top: 60px;
+    text-align: center;
+    color: #52525b;
+    font-size: 0.8rem;
+  }
+  .footer a { color: #818cf8; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Pretext</h1>
+  <p class="subtitle">纯 TypeScript 文本测量引擎 — 不碰 DOM，不触发 reflow，47K⭐</p>
+
+  <div class="badge-row">
+    <span class="badge star">⭐ 47,100</span>
+    <span class="badge">by chenglou</span>
+    <span class="badge">纯 TS/JS</span>
+    <span class="badge">零 DOM 依赖</span>
+    <span class="badge">多语言 + RTL</span>
+    <span class="badge">Canvas / SVG / Server</span>
+  </div>
+
+  <!-- Demo 1: Basic Measurement -->
+  <div class="card">
+    <h3><span class="icon">📏</span> 文本测量 · prepare() + layout()</h3>
+    <p style="color:#a1a1aa; font-size:0.85rem; margin-bottom:16px;">
+      输入任意文本，Pretext 用 Canvas 预计算字符宽度，然后纯算术排版 —— 不触发 DOM reflow
+    </p>
+    <div class="input-group">
+      <label>文本
+        <textarea id="demo1-text">AGI 春天到了. بدأت الرحلة 🚀
+人工智能正在改变世界。The future is already here — it's just not evenly distributed.</textarea>
+      </label>
+      <label>字体大小
+        <input type="number" id="demo1-size" value="16" min="10" max="40">px
+      </label>
+      <label>容器宽度
+        <input type="number" id="demo1-width" value="320" min="100" max="800">px
+      </label>
+      <label>行高
+        <input type="number" id="demo1-lh" value="24" min="12" max="60">px
+      </label>
+      <button onclick="measureText()">测量</button>
+    </div>
+    <div class="result-grid" id="demo1-results">
+      <div class="metric"><div class="value" id="r-height">—</div><div class="label">总高度 (px)</div></div>
+      <div class="metric"><div class="value" id="r-lines">—</div><div class="label">行数</div></div>
+      <div class="metric"><div class="value" id="r-time">—</div><div class="label">耗时 (ms)</div></div>
+      <div class="metric"><div class="value" id="r-reflows">0</div><div class="label">DOM Reflow</div></div>
+    </div>
+  </div>
+
+  <!-- Demo 2: DOM vs Pretext Comparison -->
+  <div class="card">
+    <h3><span class="icon">⚡</span> DOM vs Pretext 对比</h3>
+    <div class="compare-box">
+      <div class="box dom">
+        <h4>🟡 传统 DOM 测量</h4>
+        <div class="content" id="dom-compare"></div>
+        <p class="perf" id="dom-perf">—</p>
+      </div>
+      <div class="box canvas">
+        <h4>🟣 Pretext 纯算术</h4>
+        <canvas id="pretext-compare" width="400" height="200" style="width:100%; border-radius:6px;"></canvas>
+        <p class="perf" id="pretext-perf">—</p>
+      </div>
+    </div>
+    <button onclick="runComparison()" style="margin-top:16px;">运行对比</button>
+  </div>
+
+  <!-- Demo 3: RTL & Multi-language -->
+  <div class="card">
+    <h3><span class="icon">🌐</span> 多语言 & RTL 支持</h3>
+    <div class="input-group" style="margin-bottom:12px;">
+      <label>宽度 <input type="number" id="demo3-width" value="400" min="100" max="700">px</label>
+      <button onclick="runMultiLang()">渲染</button>
+    </div>
+    <canvas id="multi-lang-canvas" width="800" height="300" style="width:100%; border-radius:8px; border:1px solid #27272a;"></canvas>
+  </div>
+
+  <div class="footer">
+    <p>Powered by <a href="https://github.com/chenglou/pretext" target="_blank">chenglou/pretext</a> · 
+    <a href="https://chenglou.me/pretext" target="_blank">官方 Demo</a> · 
+    <a href="https://github.com/somnni-dreams/pretext-demos" target="_blank">社区 Demo</a></p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "@chenglou/pretext": "./node_modules/@chenglou/pretext/dist/layout.js"
+  }
+}
+</script>
+
+<script type="module">
+import { prepare, layout, prepareWithSegments, layoutWithLines } from '@chenglou/pretext';
+
+// ===== Demo 1: Basic Measurement =====
+window.measureText = () => {
+  const text = document.getElementById('demo1-text').value;
+  const size = parseInt(document.getElementById('demo1-size').value);
+  const width = parseInt(document.getElementById('demo1-width').value);
+  const lh = parseInt(document.getElementById('demo1-lh').value);
+  
+  const start = performance.now();
+  const prepared = prepare(text, `${size}px Inter, system-ui`);
+  const result = layout(prepared, width, lh);
+  const elapsed = (performance.now() - start).toFixed(2);
+  
+  document.getElementById('r-height').textContent = Math.round(result.height);
+  document.getElementById('r-lines').textContent = result.lineCount;
+  document.getElementById('r-time').textContent = elapsed;
+};
+
+// ===== Demo 2: DOM vs Pretext =====
+window.runComparison = () => {
+  const text = 'The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跳过了懒狗。🎯 这段文字将在两种模式下渲染，对比性能差异。';
+  const width = 380;
+  const lh = 22;
+  const font = '15px Inter, system-ui';
+
+  // DOM approach
+  const domStart = performance.now();
+  const domDiv = document.getElementById('dom-compare');
+  domDiv.style.width = width + 'px';
+  domDiv.style.font = font;
+  domDiv.style.lineHeight = lh + 'px';
+  domDiv.textContent = text;
+  const domHeight = domDiv.offsetHeight;
+  const domTime = (performance.now() - domStart).toFixed(3);
+  document.getElementById('dom-perf').textContent = `⏱ ${domTime}ms · 触发了浏览器 reflow · 高度: ${domHeight}px`;
+
+  // Pretext approach
+  const ptStart = performance.now();
+  const prepared = prepare(text, font);
+  const { height, lineCount } = layout(prepared, width, lh);
+  
+  // Render to canvas
+  const canvas = document.getElementById('pretext-compare');
+  const dp = window.devicePixelRatio || 1;
+  canvas.width = 400 * dp;
+  canvas.height = 200 * dp;
+  canvas.style.width = '400px';
+  canvas.style.height = '200px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dp, dp);
+  ctx.clearRect(0, 0, 400, 200);
+  
+  const prepared2 = prepareWithSegments(text, font);
+  const { lines } = layoutWithLines(prepared2, width, lh);
+  ctx.fillStyle = '#d4d4d8';
+  ctx.font = font;
+  lines.forEach((line, i) => {
+    ctx.fillText(line.text, 10, (i + 1) * lh - 4);
+  });
+  
+  const ptTime = (performance.now() - ptStart).toFixed(3);
+  document.getElementById('pretext-perf').textContent = `⏱ ${ptTime}ms · 零 reflow · 高度: ${Math.round(height)}px · ${lineCount} 行`;
+};
+
+// ===== Demo 3: Multi-language =====
+window.runMultiLang = () => {
+  const width = parseInt(document.getElementById('demo3-width').value);
+  const canvas = document.getElementById('multi-lang-canvas');
+  const dp = window.devicePixelRatio || 1;
+  canvas.width = 800 * dp;
+  canvas.height = 300 * dp;
+  canvas.style.width = '800px';
+  canvas.style.height = '300px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dp, dp);
+  ctx.clearRect(0, 0, 800, 300);
+  
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(0, 0, 800, 300);
+  
+  const samples = [
+    { text: '🇨🇳 中文：人工智能正在重塑世界的每一个角落，从医疗到教育，从交通到金融。', font: '16px "PingFang SC", "Noto Sans SC", system-ui' },
+    { text: '🇸🇦 العربية: الذكاء الاصطناعي يغير العالم بأسره، من الطب إلى التعليم.', font: '16px "Noto Naskh Arabic", serif' },
+    { text: '🇯🇵 日本語：人工知能は世界のあらゆる場所を変えています。', font: '16px "Hiragino Sans", "Noto Sans JP", system-ui' },
+    { text: '🇰🇷 한국어: 인공지능이 세상의 모든 것을 바꾸고 있습니다.', font: '16px "Apple SD Gothic Neo", "Noto Sans KR", system-ui' },
+    { text: '🇬🇧 English: AI is reshaping every corner of the world ✨', font: 'italic 16px Inter, system-ui' },
+  ];
+  
+  let y = 10;
+  samples.forEach(({ text, font }) => {
+    ctx.fillStyle = '#52525b';
+    ctx.font = '11px Inter';
+    ctx.fillText(font, 10, y + 10);
+    y += 16;
+    
+    const prepared = prepareWithSegments(text, font);
+    const { lines } = layoutWithLines(prepared, width, 20);
+    
+    ctx.fillStyle = '#e4e4e7';
+    ctx.font = font;
+    lines.forEach((line, i) => {
+      ctx.fillText(line.text, 10, y + (i + 1) * 20);
+    });
+    
+    y += lines.length * 20 + 12;
+  });
+};
+
+// Initial measurements
+measureText();
+</script>
+</body>
+</html>
